@@ -1,0 +1,545 @@
+{
+  "version": 18,
+  "metadata": {
+    "instance_id": "21e92394-0662-43ef-a969-2da4ed2c9660",
+    "saved_at": "2026-11-30T05:05:01.306335954Z",
+    "writer_version": "0.13.1",
+    "writer_commit": "unknown"
+  },
+  "data": {
+    "archived_boards": [],
+    "archived_cards": [],
+    "boards": [
+      {
+        "active_sprint_id": null,
+        "card_prefix": "VT",
+        "created_at": "2026-11-29T11:32:07.929274292Z",
+        "description": null,
+        "id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "name": "vtranslit",
+        "next_sprint_number": 1,
+        "position": 0,
+        "sprint_duration_days": null,
+        "sprint_name_used_count": 8,
+        "sprint_names": [
+          "M0 Setup",
+          "M0.5 Specification",
+          "M1 API and Latin-1",
+          "M2 Latin Extended-A and slug vectors",
+          "M3 Quality and docs",
+          "M4 Release v0.1.0",
+          "M5 Greek",
+          "M6 Cyrillic"
+        ],
+        "sprint_prefix": null,
+        "task_list_view": "ColumnView",
+        "task_sort_field": "Default",
+        "task_sort_order": "Ascending",
+        "updated_at": "2026-11-29T14:53:24.756045166Z"
+      }
+    ],
+    "cards": [
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_number": 2,
+        "column_id": "ac2b9b26-194e-4e30-8ce1-d7dc408d352e",
+        "completed_at": null,
+        "created_at": "2026-11-29T11:36:49.942030316Z",
+        "description": "## Goal\nWrite `.devcontainer/` so that `devcontainer up` with Podman builds a Debian trixie container with V built from **master**, plus gcc and git. From then on, all coding, tests and checks run inside it. GitHub work (`gh`, `git push`) stays on the host, where `gh` is already logged in.\n\n## Why it matters\nReviews run the \"Done when\" commands inside this container, so at review time your environment and the reviewer's are the same one. V isn't pinned: each rebuild takes the latest master, which is what most V users run. To keep results comparable, each review notes the `v version` hash it ran on, so if something breaks after a rebuild you can tell whether your code or V changed.\n\n## Steps\n- [x] `.devcontainer/devcontainer.json`: image `mcr.microsoft.com/devcontainers/base:trixie` (Debian 13, the current stable), and a `postCreateCommand` that runs `.devcontainer/post_create.sh`\n- [x] `.devcontainer/post_create.sh`: clone `https://github.com/vlang/v` (shallow, no `--branch`), run `make` inside the clone, then put `v` on the `PATH`\n- [x] Make files you create in the container belong to `taha` on the host (rootless Podman)\n- [x] `devcontainer up --workspace-folder . --docker-path podman` succeeds\n- [x] Decide where you commit: on the host (simplest, since your git identity and SSH keys are there), or in the container (then set `user.name` / `user.email` there)\n- [x] Run all the \"Done when\" checks yourself, including a rebuild from scratch\n- [x] Commit. This is the repo's **first commit**, so also add `CLAUDE.md`, `PLAN.md`, `.mcp.json` and `.kanban/`. Then move this card to Review.\n\n## Hints\n1. **Where V lives.** Don't clone V into the workspace, or it ends up in the repo. `$HOME/.local/v` is fine. The `vscode` user in the base image has passwordless `sudo`.\n2. **Where commands run.** The post-create command starts in the workspace (`/workspaces/vtranslit`). `make` and `./v` must run inside the clone, so `cd` there first. Check the path you `cd` to character by character: a typo makes `set -e` stop the script.\n3. **On the PATH.** V can do this itself: `sudo ./v symlink` links it into `/usr/local/bin`.\n4. **Compiler.** Already handled: the trixie base image ships `gcc`, `make`, `git` and `curl` (checked). No `apt-get` needed.\n5. **Why no `--branch`.** `make` always bootstraps from the *latest* `vlang/vc` (V compiled to C). That only builds master; with the `0.5.2` tag it failed on a syntax error in `vlib/math/bits/bits.v`. Plain master builds (checked on trixie: `V 0.5.2 947109a`, where master still calls itself 0.5.2).\n6. **Rootless Podman and file ownership.** Without help, files created in the container show up on the host with a sub-UID (something like `100999`) instead of `taha`. Look at Podman's `--userns=keep-id`, which you pass through `runArgs` in `devcontainer.json`. If the workspace then isn't writable, look at `containerUser` / `remoteUser` and `updateRemoteUserUID`.\n7. **Near-answer for the JSON shape:**\n   ```jsonc\n   {\n     \"name\": \"vtranslit\",\n     \"image\": \"mcr.microsoft.com/devcontainers/base:trixie\",\n     \"runArgs\": [\"--userns=keep-id\"],\n     \"postCreateCommand\": \"bash .devcontainer/post_create.sh\"\n   }\n   ```\n   You may still need user settings for hint 6. Find out by running the ownership check.\n8. **Git in the container.** The container needs git to clone V, and the base image has it. Committing from there is optional. If you do, don't write your email into a committed file.\n9. **The image tag moves.** `:trixie` gets updated by Microsoft over time (mostly security fixes). If a rebuild ever behaves differently for no visible reason, compare image digests (`podman image inspect --format '{{.Digest}}' …`).\n\n## Done when\nRun from the repo root on the host:\n```sh\ndevcontainer up --workspace-folder . --docker-path podman --remove-existing-container\n# → ends with {\"outcome\":\"success\",...}\n\ndevcontainer exec --workspace-folder . --docker-path podman sh -c '. /etc/os-release && echo $VERSION_CODENAME'\n# → trixie\n\ndevcontainer exec --workspace-folder . --docker-path podman v version\n# → V 0.5.x <hash>   (put the hash in your Review note)\n\ndevcontainer exec --workspace-folder . --docker-path podman sh -c 'gcc --version | head -1; git --version'\n# → two version lines, no \"not found\"\n\ndevcontainer exec --workspace-folder . --docker-path podman touch .owner-check && stat -c %U .owner-check && rm .owner-check\n# → taha\n\ngit ls-files .devcontainer\n# → .devcontainer/devcontainer.json and .devcontainer/post_create.sh\n```\n",
+        "due_date": null,
+        "id": "b4f6950a-f82a-424e-ac07-d325083be5d8",
+        "labels": [],
+        "points": 5,
+        "position": 0,
+        "prefix": "VT",
+        "priority": "High",
+        "sprint_id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
+        "sprint_logs": [
+          {
+            "ended_at": null,
+            "sprint_id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
+            "sprint_name": "M0 Setup",
+            "sprint_number": 1,
+            "started_at": "2026-11-29T11:36:49.942038415Z",
+            "status": "Active"
+          }
+        ],
+        "status": "InProgress",
+        "title": "Dev container with V from master (Podman)",
+        "updated_at": "2026-11-30T05:05:01.306066232Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_number": 1,
+        "column_id": "071d3089-e65d-414b-9983-1441d157a9b5",
+        "completed_at": "2026-11-29T11:37:38.634448336Z",
+        "created_at": "2026-11-29T11:36:32.481722165Z",
+        "description": "## Goal\nGet the host ready: install `kanban` and `kanban-mcp`, create the repo, and load the `kanban` MCP server in Claude Code. This is PLAN.md step 0.\n\n## Why it matters\nEvery other card is tracked on this board, and reviews go through the MCP server.\n\n## Steps\n- [x] `cargo install kanban-cli` installs both `kanban` and `kanban-mcp`\n- [x] `git init -b main` in `~/Documents/src/vtranslit`, plus `mkdir .kanban`\n- [x] `.mcp.json` points `kanban-mcp` at `.kanban/board.json`\n- [x] New Claude Code session in the repo, MCP server approved\n- [x] Board `vtranslit` (prefix `VT`) with Backlog → Ready → In progress (WIP 1) → Review → Done, and one sprint per milestone, M0 active\n\n## Done when\n- `command -v kanban kanban-mcp` prints two paths under `~/.cargo/bin` ✅\n- `tool_list_boards` returns `vtranslit` ✅\n- `kanban .kanban/board.json` shows the five columns and the M0 cards\n\n## Review\nVerified by Claude on 2026-11-29. Nothing is committed yet: `CLAUDE.md`, `PLAN.md`, `.mcp.json` and `.kanban/` go into the first commit (VT-2).",
+        "due_date": null,
+        "id": "401f6614-12d0-4df9-91af-a78adebcaf85",
+        "labels": [],
+        "points": 1,
+        "position": 1,
+        "prefix": "VT",
+        "priority": "High",
+        "sprint_id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
+        "sprint_logs": [
+          {
+            "ended_at": null,
+            "sprint_id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
+            "sprint_name": "M0 Setup",
+            "sprint_number": 1,
+            "started_at": "2026-11-29T11:36:32.481729392Z",
+            "status": "Active"
+          }
+        ],
+        "status": "Done",
+        "title": "Host tooling, repo and board",
+        "updated_at": "2026-11-29T11:37:38.634448229Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_number": 3,
+        "column_id": "d6f640e6-f050-45bb-9420-4712d986dbdb",
+        "completed_at": null,
+        "created_at": "2026-11-29T11:37:04.369466680Z",
+        "description": "## Goal\nInside the dev container, turn the repo into a V **library** project: a filled-in `v.mod`, a `LICENSE` file, an `.editorconfig` and `.gitignore` that suit this repo, and a sample test that passes.\n\n## Why it matters\n`v.mod` is what VPM reads at release (M4), and its `name` decides how users import the module. That name is hard to change once people depend on it, so we decide it now, on purpose. The license has to exist before the code is public (VT-4).\n\n## Steps\n- [ ] Open a shell in the container (`devcontainer exec --workspace-folder . --docker-path podman bash`) and run `v init --lib` in the workspace. Leave out `--agents-md`: `CLAUDE.md` already covers that.\n- [ ] **Decide the module name.** `v init` suggests `vtranslit` (the folder name). PLAN.md writes `translit.to_ascii(...)`. Pick one, and write one line in Review saying why.\n- [ ] Fill in `v.mod`: `name`, a one-line `description`, `version: '0.0.0'`, and a `license` matching the file below. Add a `repo_url` if you know the GitHub URL already.\n- [ ] Add `LICENSE` (MIT or BSD-2/3-Clause: your choice) with the year 2026 and your name\n- [ ] Look over the generated `.editorconfig` and `.gitignore`, and change what doesn't fit this repo\n- [ ] Keep the template's sample function and test for now (M1 replaces them)\n- [ ] Commit, move to Review\n\n## Hints\n1. `v init` only generates a template if there are no `.v` files yet. Look at what it created (`git status`) before you commit.\n2. **The name works at three levels:** the `module` line at the top of the `.v` files, the `name` in `v.mod`, and the folder VPM installs into. If they differ, imports break in ways that are hard to read. If you like the short `translit` at call sites, users can always write `import vtranslit as translit`.\n3. `.editorconfig`: the generated file sets tabs for `*.v`. The repo also holds JSON (`.kanban/board.json`, later `spec/vectors.json`), Markdown and shell scripts. Is the default `[*]` right for each of them? `kanban-mcp` writes the board with 2-space indents.\n4. `.gitignore`: the template ignores a binary named after the module, and also `*.js` and `*.db`. Are those right for a library? Make sure `.kanban/` is **not** ignored.\n5. The MIT text is at https://choosealicense.com/licenses/mit/, so you don't have to type it from memory. GitHub will detect it in VT-4 if the file is unmodified apart from year and name.\n\n## Done when\nRun on the host:\n```sh\ndevcontainer exec --workspace-folder . --docker-path podman v test .\n# → Summary ... 1 passed, 1 total\n\ndevcontainer exec --workspace-folder . --docker-path podman v fmt -verify .\n# → no output, exit 0\n\ndevcontainer exec --workspace-folder . --docker-path podman v vet .\n# → no output, exit 0\n\ngrep -E \"name|license\" v.mod && head -1 LICENSE\n# → your chosen name, the license id, and e.g. \"MIT License\"\n\ngit status --short\n# → empty (everything committed)\n```",
+        "due_date": null,
+        "id": "7f8f57be-cd3d-4e74-b0cb-0a9417ea42fb",
+        "labels": [],
+        "points": 2,
+        "position": 1,
+        "prefix": "VT",
+        "priority": "Medium",
+        "sprint_id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
+        "sprint_logs": [
+          {
+            "ended_at": null,
+            "sprint_id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
+            "sprint_name": "M0 Setup",
+            "sprint_number": 1,
+            "started_at": "2026-11-29T11:37:04.369472948Z",
+            "status": "Active"
+          }
+        ],
+        "status": "Todo",
+        "title": "Library skeleton: v init --lib, v.mod, LICENSE, .editorconfig",
+        "updated_at": "2026-11-29T11:37:04.369466680Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_number": 4,
+        "column_id": "d6f640e6-f050-45bb-9420-4712d986dbdb",
+        "completed_at": null,
+        "created_at": "2026-11-29T11:37:21.243642982Z",
+        "description": "## Goal\nCreate the GitHub repository with `gh` **on the host**, push `main`, and set `origin` to track it.\n\n## Why it matters\nM3's CI and M4's VPM release both need a public repo, and from here on reviews can point at commits on GitHub. It's also the last M0 card: when it's done, the milestone closes and M0.5 (the spec) begins.\n\n## Steps\n- [ ] Check there are no secrets before anything goes public: `git log --stat` and a look at `.mcp.json` and `.kanban/board.json`\n- [ ] Run `gh auth status` on the host. It should show you logged in, with git operations over SSH.\n- [ ] Create the repo and push in one step\n- [ ] Set a description and a few topics\n- [ ] If `v.mod` has no `repo_url` yet, add it now, commit, and push\n- [ ] Move to Review\n\n## Hints\n1. `gh repo create --help`: look at `--source`, `--remote` and `--push`. One command creates the repo, adds `origin` and pushes.\n2. **Public or private:** VPM (M4) needs a public repo. You can start private and flip it later, but CI minutes and the license badge behave differently. Decide now.\n3. Topics: `gh repo edit --add-topic vlang --add-topic transliteration ...`\n4. `gh` uses SSH for git, so `origin` will be an `git@github.com:...` URL. That's expected, and later `git push` works from the host with no token.\n\n## Done when\nRun on the host:\n```sh\ngit status -sb | head -1\n# → ## main...origin/main   (no [ahead N])\n\ntest \"$(git rev-parse main)\" = \"$(git ls-remote origin refs/heads/main | cut -f1)\" && echo in-sync\n# → in-sync\n\ngh repo view --json name,visibility,licenseInfo,repositoryTopics\n# → your repo name, the visibility you chose, licenseInfo.key = \"mit\" (or the BSD key), and your topics\n```",
+        "due_date": null,
+        "id": "7de4ceea-79d4-4c93-9b14-23a12198c521",
+        "labels": [],
+        "points": 1,
+        "position": 2,
+        "prefix": "VT",
+        "priority": "Medium",
+        "sprint_id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
+        "sprint_logs": [
+          {
+            "ended_at": null,
+            "sprint_id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
+            "sprint_name": "M0 Setup",
+            "sprint_number": 1,
+            "started_at": "2026-11-29T11:37:21.243647486Z",
+            "status": "Active"
+          }
+        ],
+        "status": "Todo",
+        "title": "Publish the repo on GitHub",
+        "updated_at": "2026-11-29T14:50:56.880836762Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_number": 5,
+        "column_id": "d6f640e6-f050-45bb-9420-4712d986dbdb",
+        "completed_at": null,
+        "created_at": "2026-11-29T11:37:33.527640070Z",
+        "description": null,
+        "due_date": null,
+        "id": "e21b5f8e-282c-4158-b053-3ee25ea8e622",
+        "labels": [],
+        "points": null,
+        "position": 3,
+        "prefix": "VT",
+        "priority": "Medium",
+        "sprint_id": "67a49671-3338-4c2d-a605-c19618f5ba05",
+        "sprint_logs": [
+          {
+            "ended_at": null,
+            "sprint_id": "67a49671-3338-4c2d-a605-c19618f5ba05",
+            "sprint_name": "M0.5 Specification",
+            "sprint_number": 2,
+            "started_at": "2026-11-29T11:37:33.527646833Z",
+            "status": "Planning"
+          }
+        ],
+        "status": "Todo",
+        "title": "M0.5: write SPEC.md and spec/vectors.json (scope, mapping rules, combining marks, unknown runes, API, stability)",
+        "updated_at": "2026-11-29T11:37:33.527640070Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_number": 6,
+        "column_id": "d6f640e6-f050-45bb-9420-4712d986dbdb",
+        "completed_at": null,
+        "created_at": "2026-11-29T11:37:33.536705509Z",
+        "description": null,
+        "due_date": null,
+        "id": "059aaf37-a7f4-47c2-ac2b-45cb0829a180",
+        "labels": [],
+        "points": null,
+        "position": 4,
+        "prefix": "VT",
+        "priority": "Medium",
+        "sprint_id": "da1f5a3c-c349-4392-be2b-5b5eef76068e",
+        "sprint_logs": [
+          {
+            "ended_at": null,
+            "sprint_id": "da1f5a3c-c349-4392-be2b-5b5eef76068e",
+            "sprint_name": "M1 API and Latin-1",
+            "sprint_number": 3,
+            "started_at": "2026-11-29T11:37:33.536712033Z",
+            "status": "Planning"
+          }
+        ],
+        "status": "Todo",
+        "title": "M1: to_ascii / rune_to_ascii API and the U+00C0–U+00FF table, with table tests",
+        "updated_at": "2026-11-29T11:37:33.536705509Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_number": 7,
+        "column_id": "d6f640e6-f050-45bb-9420-4712d986dbdb",
+        "completed_at": null,
+        "created_at": "2026-11-29T11:37:33.558300948Z",
+        "description": null,
+        "due_date": null,
+        "id": "761e8cf5-427a-412a-b223-d4f01cd5e362",
+        "labels": [],
+        "points": null,
+        "position": 5,
+        "prefix": "VT",
+        "priority": "Medium",
+        "sprint_id": "bf268c57-57fd-471a-880b-e94096802e0e",
+        "sprint_logs": [
+          {
+            "ended_at": null,
+            "sprint_id": "bf268c57-57fd-471a-880b-e94096802e0e",
+            "sprint_name": "M2 Latin Extended-A and slug vectors",
+            "sprint_number": 4,
+            "started_at": "2026-11-29T11:37:33.558307823Z",
+            "status": "Planning"
+          }
+        ],
+        "status": "Todo",
+        "title": "M2: Latin Extended-A (U+0100–U+017F), Shipwright slug vectors and an always-ASCII property test",
+        "updated_at": "2026-11-29T11:37:33.558300948Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_number": 8,
+        "column_id": "d6f640e6-f050-45bb-9420-4712d986dbdb",
+        "completed_at": null,
+        "created_at": "2026-11-29T11:37:33.566836538Z",
+        "description": null,
+        "due_date": null,
+        "id": "825d732c-8c42-4dfc-b978-3983d6a5b01d",
+        "labels": [],
+        "points": null,
+        "position": 6,
+        "prefix": "VT",
+        "priority": "Medium",
+        "sprint_id": "2d62eaeb-9fc9-482c-b136-05c2082a5f80",
+        "sprint_logs": [
+          {
+            "ended_at": null,
+            "sprint_id": "2d62eaeb-9fc9-482c-b136-05c2082a5f80",
+            "sprint_name": "M3 Quality and docs",
+            "sprint_number": 5,
+            "started_at": "2026-11-29T11:37:33.566842785Z",
+            "status": "Planning"
+          }
+        ],
+        "status": "Todo",
+        "title": "M3: fmt/vet/-prod, doc comments, README, CHANGELOG, CI on Linux/macOS/Windows",
+        "updated_at": "2026-11-29T11:37:33.566836538Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_number": 9,
+        "column_id": "d6f640e6-f050-45bb-9420-4712d986dbdb",
+        "completed_at": null,
+        "created_at": "2026-11-29T11:37:33.575374576Z",
+        "description": null,
+        "due_date": null,
+        "id": "02ee3eb6-7899-4d82-9daf-e41ee4b4dd95",
+        "labels": [],
+        "points": null,
+        "position": 7,
+        "prefix": "VT",
+        "priority": "Medium",
+        "sprint_id": "94ffd241-3bdc-4cf9-aa81-3ae0738251ae",
+        "sprint_logs": [
+          {
+            "ended_at": null,
+            "sprint_id": "94ffd241-3bdc-4cf9-aa81-3ae0738251ae",
+            "sprint_name": "M4 Release v0.1.0",
+            "sprint_number": 6,
+            "started_at": "2026-11-29T11:37:33.575380518Z",
+            "status": "Planning"
+          }
+        ],
+        "status": "Todo",
+        "title": "M4: tag v0.1.0, publish on VPM, and check it from a scratch project by git and by VPM name",
+        "updated_at": "2026-11-29T11:37:33.575374576Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_number": 10,
+        "column_id": "d6f640e6-f050-45bb-9420-4712d986dbdb",
+        "completed_at": null,
+        "created_at": "2026-11-29T11:37:33.583430910Z",
+        "description": null,
+        "due_date": null,
+        "id": "67194e39-a887-475c-9d90-a3ea5906b398",
+        "labels": [],
+        "points": null,
+        "position": 8,
+        "prefix": "VT",
+        "priority": "Low",
+        "sprint_id": "136998a0-2538-443b-9377-f91e8ca6aa2b",
+        "sprint_logs": [
+          {
+            "ended_at": null,
+            "sprint_id": "136998a0-2538-443b-9377-f91e8ca6aa2b",
+            "sprint_name": "M5 Greek",
+            "sprint_number": 7,
+            "started_at": "2026-11-29T11:37:33.583436002Z",
+            "status": "Planning"
+          }
+        ],
+        "status": "Todo",
+        "title": "M5 (optional): Greek per ISO 843, release v0.2",
+        "updated_at": "2026-11-29T11:37:33.583430910Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_number": 11,
+        "column_id": "d6f640e6-f050-45bb-9420-4712d986dbdb",
+        "completed_at": null,
+        "created_at": "2026-11-29T11:37:33.592004008Z",
+        "description": null,
+        "due_date": null,
+        "id": "2bc06bf3-eff8-4a58-944f-33ebb38a0ad4",
+        "labels": [],
+        "points": null,
+        "position": 9,
+        "prefix": "VT",
+        "priority": "Low",
+        "sprint_id": "d41fe665-c526-4873-8f15-8ea7c28223e5",
+        "sprint_logs": [
+          {
+            "ended_at": null,
+            "sprint_id": "d41fe665-c526-4873-8f15-8ea7c28223e5",
+            "sprint_name": "M6 Cyrillic",
+            "sprint_number": 8,
+            "started_at": "2026-11-29T11:37:33.592010052Z",
+            "status": "Planning"
+          }
+        ],
+        "status": "Todo",
+        "title": "M6 (optional): Cyrillic with a chosen, documented scheme, release v0.3",
+        "updated_at": "2026-11-29T11:37:33.592004008Z"
+      }
+    ],
+    "columns": [
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "created_at": "2026-11-29T11:32:07.929314983Z",
+        "default_status": "Todo",
+        "id": "d6f640e6-f050-45bb-9420-4712d986dbdb",
+        "name": "Backlog",
+        "position": 0,
+        "updated_at": "2026-11-29T11:35:03.140566473Z",
+        "wip_limit": null
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "created_at": "2026-11-29T11:35:03.170563634Z",
+        "default_status": "Todo",
+        "id": "fc57d3c0-8a8b-4260-b22b-a5adf7dee869",
+        "name": "Ready",
+        "position": 1,
+        "updated_at": "2026-11-29T11:35:06.828478110Z",
+        "wip_limit": null
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "created_at": "2026-11-29T11:32:07.929321747Z",
+        "default_status": "InProgress",
+        "id": "ac2b9b26-194e-4e30-8ce1-d7dc408d352e",
+        "name": "In progress",
+        "position": 2,
+        "updated_at": "2026-11-29T11:35:11.596980591Z",
+        "wip_limit": 1
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "created_at": "2026-11-29T11:35:03.179191406Z",
+        "default_status": "InProgress",
+        "id": "32633426-1188-42bf-b511-9a628fc7542b",
+        "name": "Review",
+        "position": 3,
+        "updated_at": "2026-11-29T11:35:11.606437785Z",
+        "wip_limit": null
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "created_at": "2026-11-29T11:32:07.929325310Z",
+        "default_status": "Done",
+        "id": "071d3089-e65d-414b-9983-1441d157a9b5",
+        "name": "Done",
+        "position": 4,
+        "updated_at": "2026-11-29T11:35:11.614284975Z",
+        "wip_limit": null
+      }
+    ],
+    "graph": {
+      "blocks": {
+        "edges": []
+      },
+      "relates": {
+        "edges": []
+      },
+      "spawns": {
+        "edges": []
+      }
+    },
+    "labels": [],
+    "prefixes": [
+      {
+        "card_counter": 0,
+        "name": "sprint",
+        "sprint_counter": 8
+      },
+      {
+        "card_counter": 11,
+        "name": "vt",
+        "sprint_counter": 0
+      }
+    ],
+    "sprints": [
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_prefix": null,
+        "created_at": "2026-11-29T11:36:20.945380672Z",
+        "end_date": "2026-12-13T11:36:23.933932942Z",
+        "id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
+        "name_index": 0,
+        "prefix": "sprint",
+        "sprint_number": 1,
+        "start_date": "2026-11-29T11:36:23.933932942Z",
+        "status": "Active",
+        "updated_at": "2026-11-29T11:36:23.933933430Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_prefix": null,
+        "created_at": "2026-11-29T11:36:20.969861785Z",
+        "end_date": null,
+        "id": "67a49671-3338-4c2d-a605-c19618f5ba05",
+        "name_index": 1,
+        "prefix": "sprint",
+        "sprint_number": 2,
+        "start_date": null,
+        "status": "Planning",
+        "updated_at": "2026-11-29T11:36:20.969861785Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_prefix": null,
+        "created_at": "2026-11-29T11:36:20.979829871Z",
+        "end_date": null,
+        "id": "da1f5a3c-c349-4392-be2b-5b5eef76068e",
+        "name_index": 2,
+        "prefix": "sprint",
+        "sprint_number": 3,
+        "start_date": null,
+        "status": "Planning",
+        "updated_at": "2026-11-29T11:36:20.979829871Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_prefix": null,
+        "created_at": "2026-11-29T11:36:20.988768901Z",
+        "end_date": null,
+        "id": "bf268c57-57fd-471a-880b-e94096802e0e",
+        "name_index": 3,
+        "prefix": "sprint",
+        "sprint_number": 4,
+        "start_date": null,
+        "status": "Planning",
+        "updated_at": "2026-11-29T11:36:20.988768901Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_prefix": null,
+        "created_at": "2026-11-29T11:36:20.997820314Z",
+        "end_date": null,
+        "id": "2d62eaeb-9fc9-482c-b136-05c2082a5f80",
+        "name_index": 4,
+        "prefix": "sprint",
+        "sprint_number": 5,
+        "start_date": null,
+        "status": "Planning",
+        "updated_at": "2026-11-29T11:36:20.997820314Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_prefix": null,
+        "created_at": "2026-11-29T11:36:21.006805803Z",
+        "end_date": null,
+        "id": "94ffd241-3bdc-4cf9-aa81-3ae0738251ae",
+        "name_index": 5,
+        "prefix": "sprint",
+        "sprint_number": 6,
+        "start_date": null,
+        "status": "Planning",
+        "updated_at": "2026-11-29T11:36:21.006805803Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_prefix": null,
+        "created_at": "2026-11-29T11:36:21.016374874Z",
+        "end_date": null,
+        "id": "136998a0-2538-443b-9377-f91e8ca6aa2b",
+        "name_index": 6,
+        "prefix": "sprint",
+        "sprint_number": 7,
+        "start_date": null,
+        "status": "Planning",
+        "updated_at": "2026-11-29T11:36:21.016374874Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_prefix": null,
+        "created_at": "2026-11-29T11:36:21.026204365Z",
+        "end_date": null,
+        "id": "d41fe665-c526-4873-8f15-8ea7c28223e5",
+        "name_index": 7,
+        "prefix": "sprint",
+        "sprint_number": 8,
+        "start_date": null,
+        "status": "Planning",
+        "updated_at": "2026-11-29T11:36:21.026204365Z"
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "kanban": {
+      "command": "kanban-mcp",
+      "args": [".kanban/board.json"]
+    }
+  }
+}

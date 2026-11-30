@@ -1,0 +1,6 @@
+{
+  "name": "vtranslit",
+  "image": "mcr.microsoft.com/devcontainers/base:trixie",
+  "runArgs": ["--userns=keep-id"],
+  "postCreateCommand": "bash .devcontainer/post_create.sh"
+}
