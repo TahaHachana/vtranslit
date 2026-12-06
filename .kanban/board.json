@@ -1,8 +1,8 @@
 {
   "version": 18,
   "metadata": {
-    "instance_id": "6c4b6302-5e6b-4018-b8c9-e0f6aa23e0c5",
-    "saved_at": "2026-12-06T10:56:42.144475512Z",
+    "instance_id": "e96fa237-73c6-4276-8a75-dae257c24724",
+    "saved_at": "2026-12-06T11:08:08.545185411Z",
     "writer_version": "0.13.1",
     "writer_commit": "unknown"
   },
@@ -47,32 +47,32 @@
     "cards": [
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
-        "card_number": 4,
+        "card_number": 5,
         "column_id": "32633426-1188-42bf-b511-9a628fc7542b",
         "completed_at": null,
-        "created_at": "2026-11-29T11:37:21.243642982Z",
-        "description": "## Goal\nCreate the GitHub repository with `gh` **on the host**, push `main`, and set `origin` to track it.\n\n## Why it matters\nM3's CI and M4's VPM release both need a public repo, and from here on reviews can point at commits on GitHub. It's also the last M0 card: when it's done, the milestone closes and M0.5 (the spec) begins.\n\n## Steps\n- [x] Check there are no secrets before anything goes public: `git log --stat` and a look at `.mcp.json` and `.kanban/board.json`\n- [x] Run `gh auth status` on the host. It should show you logged in, with git operations over SSH.\n- [x] Create the repo and push in one step\n- [x] Set a description and a few topics\n- [x] If `v.mod` has no `repo_url` yet, add it now, commit, and push\n- [x] Move to Review\n\n## Hints\n1. `gh repo create --help`: look at `--source`, `--remote` and `--push`. One command creates the repo, adds `origin` and pushes.\n2. **Public or private:** VPM (M4) needs a public repo. You can start private and flip it later, but CI minutes and the license badge behave differently. Decide now.\n3. Topics: `gh repo edit --add-topic vlang --add-topic transliteration ...`\n4. `gh` uses SSH for git, so `origin` will be an `git@github.com:...` URL. That's expected, and later `git push` works from the host with no token.\n\n## Done when\nRun on the host:\n```sh\ngit status -sb | head -1\n# → ## main...origin/main   (no [ahead N])\n\ntest \"$(git rev-parse main)\" = \"$(git ls-remote origin refs/heads/main | cut -f1)\" && echo in-sync\n# → in-sync\n\ngh repo view --json name,visibility,licenseInfo,repositoryTopics\n# → your repo name, the visibility you chose, licenseInfo.key = \"mit\" (or the BSD key), and your topics\n```\n",
+        "created_at": "2026-11-29T11:37:33.527640070Z",
+        "description": "## Goal\nWrite `SPEC.md` and `spec/vectors.json`: the single source of truth for what `vtranslit` does in v0.1 (U+0080–U+017F). **You make every decision below.** I review the result for gaps and contradictions. No V code in this card.\n\n## Why it matters\nM1 and M2 are \"make the vectors pass\". If a rule is vague, you'll end up deciding it in the middle of writing a table, and the tests will encode whatever the code happened to do. Deciding now, with a reason written next to each choice, also tells future users what counts as a bug and what counts as a breaking change. Shipwright's `src/spec/slug.md` is the model: short numbered rules, an options table, the API, a vectors section and a \"Why these rules?\" section.\n\n## Steps\n- [ ] Read `~/Documents/src/shipwright/src/spec/slug.md` and `vectors.json` again, as a reader of a spec this time\n- [ ] Answer every open question below in `SPEC.md`. Give each rule an ID (`R1`, `R2`…) and a one-line reason.\n- [ ] Write `spec/vectors.json`: at least one case per rule ID, plus the four Shipwright cases (`Crème Brûlée`, `Straße`, `Ærøskøbing`, `Łódź`)\n- [ ] Run the \"Done when\" checks, commit, move to Review, and list in your note any question you answered with \"out of scope\" or \"undefined\"\n\n## Open questions (you decide)\n**Scope**\n1. U+0080–U+009F are C1 control characters. Are they unknown, dropped, or passed through?\n2. U+00A0–U+00BF are symbols: NBSP, `¡ ¢ £ © « ® ° ± ² ½ ¿ µ`, the soft hyphen U+00AD… Map them (`©`→`(C)`, `½`→`1/2`, NBSP→space, soft hyphen→nothing) or treat them as unknown? `×` (U+00D7) and `÷` (U+00F7) sit in the middle of the letters.\n3. Is v0.1 Latin-1 plus Extended-A only, with everything else (Greek, `ẞ` U+1E9E, `€`) unknown?\n\n**Mapping rules**\n4. Case for multi-letter results: is `Æsir` `AEsir` or `Aesir`? Do the same for `Œ`, `Ĳ` and `Þ`. Note that `Ærøskøbing` is one of the four required cases.\n5. Hard letters: `Þ/þ` (TH/th?), `Ð/ð` and `Đ/đ`, `ŋ`, `ĸ` (kra), `ſ` (long s), `ı` (dotless i), `ŉ` (U+0149, `'n`), `Ŀ/ŀ` (L with a middle dot). Write the answer and the reason for each.\n6. Language-neutral: the plan says `ä`→`a`, not German `ae`. Write the reason down. Is there an option for German-style mapping, or is it explicitly out of scope?\n\n**Combining marks**\n7. Which range counts as \"combining\": only U+0300–U+036F?\n8. A mark at the start of the string, or after an unknown rune: drop it, or treat it as unknown?\n\n**Unknown runes and input**\n9. Is the default for `to_ascii` to drop unknown runes or replace them? What's the replacement API (an options struct, or a second function)? Must the replacement be ASCII, and what happens if it isn't (error? panic?)?\n10. `rune_to_ascii`: how do you tell \"maps to nothing\" (soft hyphen, a combining mark) from \"unknown\"? (Hint: `?string` can return `''` or none.)\n11. ASCII passes through unchanged. Does that include control characters (NUL, TAB, DEL)?\n12. **Invalid UTF-8.** V strings can hold any bytes. What does `to_ascii` do with a lone `0xC3` byte?\n\n**API and stability**\n13. Final names and signatures, and which functions return errors (`!`) or options (`?`)\n14. Before 1.0, semver lets minor versions break things. How do you apply \"changing a mapping is a major version\" while on 0.x?\n\n**Vectors**\n15. Format: `spec_version`, `cases[]` with `name`, `input`, `expected`, optional `options`, and a `rule` ID. Do you also want rune-level cases for `rune_to_ascii` (`{ \"rune\": \"ß\", \"expected\": \"ss\" }`, with `null` for unknown)?\n16. Should non-ASCII in the JSON be written as `é` escapes or as raw UTF-8? Combining marks are invisible in raw form, so they at least need escapes.\n\n## Hints\n1. **Compare before you decide.** Python's `unidecode`, Rust's `deunicode` and `any_ascii`, and ICU's `Latin-ASCII` transform all made these choices. Running a few hard letters through one of them shows what users will expect. Copy decisions you agree with, not mappings you haven't checked.\n2. Unicode code charts: https://www.unicode.org/charts/PDF/U0080.pdf and https://www.unicode.org/charts/PDF/U0100.pdf. A table in `SPEC.md` (code point, glyph, result) for the non-obvious ones is enough. M1 and M2 write the full table in code.\n3. Each answer can be \"out of scope for v0.1: undefined\" if you say so explicitly. Even that is a decision, and it needs a vector if behaviour is defined (for example \"returns none\").\n4. Expected values for the Shipwright cases come from **your** rule 4 answer: `Ærøskøbing` → `AEroskobing` or `Aeroskobing`. Shipwright only checks the lowercased slug, so either is compatible.\n5. **Near-answer for the \"every rule has a vector\" check:** if each case has a `rule` field, this compares the two sets:\n   ```sh\n   diff <(grep -oE '\\bR[0-9]+\\b' SPEC.md | sort -u) <(jq -r '.cases[].rule' spec/vectors.json | sort -u)\n   ```\n\n## Done when\nRun from the repo root on the host:\n```sh\njq -e '.spec_version and (.cases | length > 0)' spec/vectors.json\n# → true\n\njq -e 'all(.cases[]; has(\"name\") and (has(\"input\") or has(\"input_hex\")) and has(\"expected\") and has(\"rule\"))' spec/vectors.json\n# → true\n\njq -r '.cases[].name' spec/vectors.json | sort | uniq -d\n# → no output (names are unique)\n\njq -r '.cases[].input // empty' spec/vectors.json | grep -cxE 'Crème Brûlée|Straße|Ærøskøbing|Łódź'\n# → 4\n\njq -r '.cases[].expected, (.runes[].expected // empty)' spec/vectors.json | grep -nP '[^\\x00-\\x7F]'\n# → no output (every expected value is ASCII)\n\ndiff <(grep -oE '\\bR[0-9]+\\b' SPEC.md | sort -u) <(jq -r '.cases[].rule, .runes[].rule' spec/vectors.json | sort -u)\n# → no output (every rule has a vector, and every vector names a real rule)\n\ngrep -niE 'TODO|TBD|\\?\\?' SPEC.md\n# → no output (no open questions left)\n\nv test .\n# → still 1 passed (nothing in the code changed)\n```\nThen I read `SPEC.md` for gaps and contradictions. That part is the real review.\n\n## Change (2026-12-06): Claude wrote the spec\nAt Taha's request, Claude made the decisions and wrote `SPEC.md` and `spec/vectors.json`, so Taha can focus on the implementation. The roles flip for this card: **Taha reads the spec and accepts it or overrules rules** (say which rule ID and what you want instead), then commits it. The \"Done when\" checks above were adjusted for the final format (`input_hex` cases, and the rule check now reads `cases` and `runes`). They all pass on the uncommitted files.\n\nTo accept: read `SPEC.md` (about 10 minutes), skim the `cases` in `spec/vectors.json`, commit both with the board, and tell Claude. Claude then moves the card to Done and writes the M1 cards.",
         "due_date": null,
-        "id": "7de4ceea-79d4-4c93-9b14-23a12198c521",
+        "id": "e21b5f8e-282c-4158-b053-3ee25ea8e622",
         "labels": [],
-        "points": 1,
+        "points": 5,
         "position": 0,
         "prefix": "VT",
-        "priority": "Medium",
-        "sprint_id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
+        "priority": "High",
+        "sprint_id": "67a49671-3338-4c2d-a605-c19618f5ba05",
         "sprint_logs": [
           {
             "ended_at": null,
-            "sprint_id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
-            "sprint_name": "M0 Setup",
-            "sprint_number": 1,
-            "started_at": "2026-11-29T11:37:21.243647486Z",
-            "status": "Active"
+            "sprint_id": "67a49671-3338-4c2d-a605-c19618f5ba05",
+            "sprint_name": "M0.5 Specification",
+            "sprint_number": 2,
+            "started_at": "2026-11-29T11:37:33.527646833Z",
+            "status": "Planning"
           }
         ],
         "status": "InProgress",
-        "title": "Publish the repo on GitHub",
-        "updated_at": "2026-12-06T10:56:42.144080297Z"
+        "title": "SPEC.md and spec/vectors.json: decide scope, mappings, combining marks, unknown runes, API and stability",
+        "updated_at": "2026-12-06T11:08:08.545101184Z"
       },
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
@@ -163,32 +163,32 @@
       },
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
-        "card_number": 5,
-        "column_id": "d6f640e6-f050-45bb-9420-4712d986dbdb",
-        "completed_at": null,
-        "created_at": "2026-11-29T11:37:33.527640070Z",
-        "description": null,
+        "card_number": 4,
+        "column_id": "071d3089-e65d-414b-9983-1441d157a9b5",
+        "completed_at": "2026-12-06T10:58:29.269287770Z",
+        "created_at": "2026-11-29T11:37:21.243642982Z",
+        "description": "## Goal\nCreate the GitHub repository with `gh` **on the host**, push `main`, and set `origin` to track it.\n\n## Why it matters\nM3's CI and M4's VPM release both need a public repo, and from here on reviews can point at commits on GitHub. It's also the last M0 card: when it's done, the milestone closes and M0.5 (the spec) begins.\n\n## Steps\n- [x] Check there are no secrets before anything goes public: `git log --stat` and a look at `.mcp.json` and `.kanban/board.json`\n- [x] Run `gh auth status` on the host. It should show you logged in, with git operations over SSH.\n- [x] Create the repo and push in one step\n- [x] Set a description and a few topics\n- [x] If `v.mod` has no `repo_url` yet, add it now, commit, and push\n- [x] Move to Review\n\n## Hints\n1. `gh repo create --help`: look at `--source`, `--remote` and `--push`. One command creates the repo, adds `origin` and pushes.\n2. **Public or private:** VPM (M4) needs a public repo. You can start private and flip it later, but CI minutes and the license badge behave differently. Decide now.\n3. Topics: `gh repo edit --add-topic vlang --add-topic transliteration ...`\n4. `gh` uses SSH for git, so `origin` will be an `git@github.com:...` URL. That's expected, and later `git push` works from the host with no token.\n\n## Done when\nRun on the host:\n```sh\ngit status -sb | head -1\n# → ## main...origin/main   (no [ahead N])\n\ntest \"$(git rev-parse main)\" = \"$(git ls-remote origin refs/heads/main | cut -f1)\" && echo in-sync\n# → in-sync\n\ngh repo view --json name,visibility,licenseInfo,repositoryTopics\n# → your repo name, the visibility you chose, licenseInfo.key = \"mit\" (or the BSD key), and your topics\n```\n\n## Review (Claude, 2026-12-06): Done\nReviewed `911dbd5` (\"Add repo URL\") on `V 0.5.3 f543c35` (`v test .` still 1 passed).\n- `git status -sb`: `## main...origin/main`, nothing ahead · `in-sync`: local and remote `main` match\n- `gh repo view`: `vtranslit`, **PUBLIC**, `licenseInfo.key` = `mit`, topics `ascii`, `transliteration`, `v` · description matches `v.mod`\n- `origin` is the SSH URL · `v.mod` `repo_url` is the HTTPS repo URL, which is the right form for VPM\n- No secrets in history: `.mcp.json` only names the server and the board path\n\nFeedback: clean. Small suggestion: add the topic `vlang`. Most V projects on GitHub use it, and `v` on its own is hard to search for (`gh repo edit --add-topic vlang`). M0 is complete.",
         "due_date": null,
-        "id": "e21b5f8e-282c-4158-b053-3ee25ea8e622",
+        "id": "7de4ceea-79d4-4c93-9b14-23a12198c521",
         "labels": [],
-        "points": null,
+        "points": 1,
         "position": 3,
         "prefix": "VT",
         "priority": "Medium",
-        "sprint_id": "67a49671-3338-4c2d-a605-c19618f5ba05",
+        "sprint_id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
         "sprint_logs": [
           {
             "ended_at": null,
-            "sprint_id": "67a49671-3338-4c2d-a605-c19618f5ba05",
-            "sprint_name": "M0.5 Specification",
-            "sprint_number": 2,
-            "started_at": "2026-11-29T11:37:33.527646833Z",
-            "status": "Planning"
+            "sprint_id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
+            "sprint_name": "M0 Setup",
+            "sprint_number": 1,
+            "started_at": "2026-11-29T11:37:21.243647486Z",
+            "status": "Active"
           }
         ],
-        "status": "Todo",
-        "title": "M0.5: write SPEC.md and spec/vectors.json (scope, mapping rules, combining marks, unknown runes, API, stability)",
-        "updated_at": "2026-11-29T11:37:33.527640070Z"
+        "status": "Done",
+        "title": "Publish the repo on GitHub",
+        "updated_at": "2026-12-06T10:58:29.282208948Z"
       },
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
@@ -452,21 +452,21 @@
         "prefix": "sprint",
         "sprint_number": 1,
         "start_date": "2026-11-29T11:36:23.933932942Z",
-        "status": "Active",
-        "updated_at": "2026-11-29T11:36:23.933933430Z"
+        "status": "Completed",
+        "updated_at": "2026-12-06T10:58:33.475058861Z"
       },
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
         "card_prefix": null,
         "created_at": "2026-11-29T11:36:20.969861785Z",
-        "end_date": null,
+        "end_date": "2026-12-20T10:58:33.484194976Z",
         "id": "67a49671-3338-4c2d-a605-c19618f5ba05",
         "name_index": 1,
         "prefix": "sprint",
         "sprint_number": 2,
-        "start_date": null,
-        "status": "Planning",
-        "updated_at": "2026-11-29T11:36:20.969861785Z"
+        "start_date": "2026-12-06T10:58:33.484194976Z",
+        "status": "Active",
+        "updated_at": "2026-12-06T10:58:33.484195350Z"
       },
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
