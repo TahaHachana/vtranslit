@@ -1,8 +1,8 @@
 {
   "version": 18,
   "metadata": {
-    "instance_id": "e96fa237-73c6-4276-8a75-dae257c24724",
-    "saved_at": "2026-12-06T11:08:08.545185411Z",
+    "instance_id": "239b57cf-80ed-4cfd-86ae-b5c2d6a55f5e",
+    "saved_at": "2026-12-06T11:20:59.200637678Z",
     "writer_version": "0.13.1",
     "writer_commit": "unknown"
   },
@@ -47,32 +47,32 @@
     "cards": [
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
-        "card_number": 5,
-        "column_id": "32633426-1188-42bf-b511-9a628fc7542b",
+        "card_number": 6,
+        "column_id": "fc57d3c0-8a8b-4260-b22b-a5adf7dee869",
         "completed_at": null,
-        "created_at": "2026-11-29T11:37:33.527640070Z",
-        "description": "## Goal\nWrite `SPEC.md` and `spec/vectors.json`: the single source of truth for what `vtranslit` does in v0.1 (U+0080–U+017F). **You make every decision below.** I review the result for gaps and contradictions. No V code in this card.\n\n## Why it matters\nM1 and M2 are \"make the vectors pass\". If a rule is vague, you'll end up deciding it in the middle of writing a table, and the tests will encode whatever the code happened to do. Deciding now, with a reason written next to each choice, also tells future users what counts as a bug and what counts as a breaking change. Shipwright's `src/spec/slug.md` is the model: short numbered rules, an options table, the API, a vectors section and a \"Why these rules?\" section.\n\n## Steps\n- [ ] Read `~/Documents/src/shipwright/src/spec/slug.md` and `vectors.json` again, as a reader of a spec this time\n- [ ] Answer every open question below in `SPEC.md`. Give each rule an ID (`R1`, `R2`…) and a one-line reason.\n- [ ] Write `spec/vectors.json`: at least one case per rule ID, plus the four Shipwright cases (`Crème Brûlée`, `Straße`, `Ærøskøbing`, `Łódź`)\n- [ ] Run the \"Done when\" checks, commit, move to Review, and list in your note any question you answered with \"out of scope\" or \"undefined\"\n\n## Open questions (you decide)\n**Scope**\n1. U+0080–U+009F are C1 control characters. Are they unknown, dropped, or passed through?\n2. U+00A0–U+00BF are symbols: NBSP, `¡ ¢ £ © « ® ° ± ² ½ ¿ µ`, the soft hyphen U+00AD… Map them (`©`→`(C)`, `½`→`1/2`, NBSP→space, soft hyphen→nothing) or treat them as unknown? `×` (U+00D7) and `÷` (U+00F7) sit in the middle of the letters.\n3. Is v0.1 Latin-1 plus Extended-A only, with everything else (Greek, `ẞ` U+1E9E, `€`) unknown?\n\n**Mapping rules**\n4. Case for multi-letter results: is `Æsir` `AEsir` or `Aesir`? Do the same for `Œ`, `Ĳ` and `Þ`. Note that `Ærøskøbing` is one of the four required cases.\n5. Hard letters: `Þ/þ` (TH/th?), `Ð/ð` and `Đ/đ`, `ŋ`, `ĸ` (kra), `ſ` (long s), `ı` (dotless i), `ŉ` (U+0149, `'n`), `Ŀ/ŀ` (L with a middle dot). Write the answer and the reason for each.\n6. Language-neutral: the plan says `ä`→`a`, not German `ae`. Write the reason down. Is there an option for German-style mapping, or is it explicitly out of scope?\n\n**Combining marks**\n7. Which range counts as \"combining\": only U+0300–U+036F?\n8. A mark at the start of the string, or after an unknown rune: drop it, or treat it as unknown?\n\n**Unknown runes and input**\n9. Is the default for `to_ascii` to drop unknown runes or replace them? What's the replacement API (an options struct, or a second function)? Must the replacement be ASCII, and what happens if it isn't (error? panic?)?\n10. `rune_to_ascii`: how do you tell \"maps to nothing\" (soft hyphen, a combining mark) from \"unknown\"? (Hint: `?string` can return `''` or none.)\n11. ASCII passes through unchanged. Does that include control characters (NUL, TAB, DEL)?\n12. **Invalid UTF-8.** V strings can hold any bytes. What does `to_ascii` do with a lone `0xC3` byte?\n\n**API and stability**\n13. Final names and signatures, and which functions return errors (`!`) or options (`?`)\n14. Before 1.0, semver lets minor versions break things. How do you apply \"changing a mapping is a major version\" while on 0.x?\n\n**Vectors**\n15. Format: `spec_version`, `cases[]` with `name`, `input`, `expected`, optional `options`, and a `rule` ID. Do you also want rune-level cases for `rune_to_ascii` (`{ \"rune\": \"ß\", \"expected\": \"ss\" }`, with `null` for unknown)?\n16. Should non-ASCII in the JSON be written as `é` escapes or as raw UTF-8? Combining marks are invisible in raw form, so they at least need escapes.\n\n## Hints\n1. **Compare before you decide.** Python's `unidecode`, Rust's `deunicode` and `any_ascii`, and ICU's `Latin-ASCII` transform all made these choices. Running a few hard letters through one of them shows what users will expect. Copy decisions you agree with, not mappings you haven't checked.\n2. Unicode code charts: https://www.unicode.org/charts/PDF/U0080.pdf and https://www.unicode.org/charts/PDF/U0100.pdf. A table in `SPEC.md` (code point, glyph, result) for the non-obvious ones is enough. M1 and M2 write the full table in code.\n3. Each answer can be \"out of scope for v0.1: undefined\" if you say so explicitly. Even that is a decision, and it needs a vector if behaviour is defined (for example \"returns none\").\n4. Expected values for the Shipwright cases come from **your** rule 4 answer: `Ærøskøbing` → `AEroskobing` or `Aeroskobing`. Shipwright only checks the lowercased slug, so either is compatible.\n5. **Near-answer for the \"every rule has a vector\" check:** if each case has a `rule` field, this compares the two sets:\n   ```sh\n   diff <(grep -oE '\\bR[0-9]+\\b' SPEC.md | sort -u) <(jq -r '.cases[].rule' spec/vectors.json | sort -u)\n   ```\n\n## Done when\nRun from the repo root on the host:\n```sh\njq -e '.spec_version and (.cases | length > 0)' spec/vectors.json\n# → true\n\njq -e 'all(.cases[]; has(\"name\") and (has(\"input\") or has(\"input_hex\")) and has(\"expected\") and has(\"rule\"))' spec/vectors.json\n# → true\n\njq -r '.cases[].name' spec/vectors.json | sort | uniq -d\n# → no output (names are unique)\n\njq -r '.cases[].input // empty' spec/vectors.json | grep -cxE 'Crème Brûlée|Straße|Ærøskøbing|Łódź'\n# → 4\n\njq -r '.cases[].expected, (.runes[].expected // empty)' spec/vectors.json | grep -nP '[^\\x00-\\x7F]'\n# → no output (every expected value is ASCII)\n\ndiff <(grep -oE '\\bR[0-9]+\\b' SPEC.md | sort -u) <(jq -r '.cases[].rule, .runes[].rule' spec/vectors.json | sort -u)\n# → no output (every rule has a vector, and every vector names a real rule)\n\ngrep -niE 'TODO|TBD|\\?\\?' SPEC.md\n# → no output (no open questions left)\n\nv test .\n# → still 1 passed (nothing in the code changed)\n```\nThen I read `SPEC.md` for gaps and contradictions. That part is the real review.\n\n## Change (2026-12-06): Claude wrote the spec\nAt Taha's request, Claude made the decisions and wrote `SPEC.md` and `spec/vectors.json`, so Taha can focus on the implementation. The roles flip for this card: **Taha reads the spec and accepts it or overrules rules** (say which rule ID and what you want instead), then commits it. The \"Done when\" checks above were adjusted for the final format (`input_hex` cases, and the rule check now reads `cases` and `runes`). They all pass on the uncommitted files.\n\nTo accept: read `SPEC.md` (about 10 minutes), skim the `cases` in `spec/vectors.json`, commit both with the board, and tell Claude. Claude then moves the card to Done and writes the M1 cards.",
+        "created_at": "2026-11-29T11:37:33.536705509Z",
+        "description": "## Goal\nReplace the template's `square` with `rune_to_ascii(r rune) ?string` for U+0000–U+00FF, the combining marks U+0300–U+036F and invalid rune values (SPEC.md R2, R4–R10, R15). Test it against the `runes` vectors loaded from `spec/vectors.json`.\n\n## Why it matters\n`rune_to_ascii` is the whole mapping. `to_ascii` (the next card) only decodes UTF-8 and joins its results. Loading the vectors file, instead of copying values into the test, means the spec and the tests can't drift apart. U+0100–U+017F is M2, so this test skips that range for now.\n\n## Steps\n- [ ] Delete `square` and `tests/square_test.v`\n- [ ] Write a test (for example `tests/runes_test.v`) that reads `spec/vectors.json`, decodes it, and checks every `runes` entry: `expected` → `rune_to_ascii(r) or { ... }` equals it; `unknown: true` → returns none\n- [ ] Skip entries with a `cp` in U+0100–U+017F, and **assert the number of entries checked is 377**, so a broken loader can't pass by checking nothing\n- [ ] Run the test and watch it fail before writing the function\n- [ ] Implement `rune_to_ascii` in `vtranslit.v` with a `//` doc comment (R15: `''` for nothing, none for unknown, none for values that aren't scalar values)\n- [ ] Commit, move to Review, and put your `v version` hash in your note\n\n## Hints\n1. **Finding the file.** `v test .` doesn't run tests from the repo root, so use `@VMODROOT` (the folder holding `v.mod`, known at compile time): `os.join_path(@VMODROOT, 'spec', 'vectors.json')`.\n2. **Decoding.** `json.decode(Vectors, text)!` with structs whose field names match the JSON keys. Fields missing from an entry get their zero value, which is why the spec uses `unknown bool` instead of `null`. You only need `runes` now, but declaring `cases` too saves work on the next card.\n3. **`\"U+00E9\"` to a rune:** `strconv.parse_int(cp[2..], 16, 32)!`, then `rune(...)`.\n4. **Distinguishing the results in the test:** `if got := vtranslit.rune_to_ascii(r) { ... } else { ... }`. Put the `cp` and the `rule` in the assert message: `assert got == v.expected, '${v.cp} (${v.rule})'`.\n5. **Table shape.** A `match` with ranges reads well and returns `?string` directly: `0xC0...0xC5 { 'A' }`, `0x0300...0x036F { '' }`, `else { none }`. Note that `...` includes both ends. The alternative is a 128-entry `const` array for U+0080–U+00FF, but then you need a marker value for \"unknown\", because `''` already means \"nothing\".\n6. **Cross-check without copying.** R4 says \"base letter of the canonical decomposition\". Group the runs: `À`–`Å` is one range, `Ç` one rune, `È`–`Ë` one range… The R5 and R8 tables in `SPEC.md` hold the exceptions. If a vector fails, its `rule` tells you which table to look at.\n\n## Done when\nRun from the repo root on the host:\n```sh\nv test .\n# → Summary ... N passed, N total (no failures)\n\nv fmt -verify . && v vet .\n# → no output, exit 0\n\ngrep -rn square --include='*.v' .\n# → no output (the template is gone)\n\ngrep -n 'pub fn rune_to_ascii(r rune) ?string' vtranslit.v\n# → one line, with a // comment right above it\n```\nI also break one table entry on purpose during review and check that the test catches it.",
         "due_date": null,
-        "id": "e21b5f8e-282c-4158-b053-3ee25ea8e622",
+        "id": "059aaf37-a7f4-47c2-ac2b-45cb0829a180",
         "labels": [],
-        "points": 5,
+        "points": 3,
         "position": 0,
         "prefix": "VT",
         "priority": "High",
-        "sprint_id": "67a49671-3338-4c2d-a605-c19618f5ba05",
+        "sprint_id": "da1f5a3c-c349-4392-be2b-5b5eef76068e",
         "sprint_logs": [
           {
             "ended_at": null,
-            "sprint_id": "67a49671-3338-4c2d-a605-c19618f5ba05",
-            "sprint_name": "M0.5 Specification",
-            "sprint_number": 2,
-            "started_at": "2026-11-29T11:37:33.527646833Z",
+            "sprint_id": "da1f5a3c-c349-4392-be2b-5b5eef76068e",
+            "sprint_name": "M1 API and Latin-1",
+            "sprint_number": 3,
+            "started_at": "2026-11-29T11:37:33.536712033Z",
             "status": "Planning"
           }
         ],
-        "status": "InProgress",
-        "title": "SPEC.md and spec/vectors.json: decide scope, mappings, combining marks, unknown runes, API and stability",
-        "updated_at": "2026-12-06T11:08:08.545101184Z"
+        "status": "Todo",
+        "title": "rune_to_ascii for U+0000–U+00FF and combining marks, tested against the runes vectors",
+        "updated_at": "2026-12-06T11:20:51.578572947Z"
       },
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
@@ -192,32 +192,32 @@
       },
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
-        "card_number": 6,
-        "column_id": "d6f640e6-f050-45bb-9420-4712d986dbdb",
-        "completed_at": null,
-        "created_at": "2026-11-29T11:37:33.536705509Z",
-        "description": null,
+        "card_number": 5,
+        "column_id": "071d3089-e65d-414b-9983-1441d157a9b5",
+        "completed_at": "2026-12-06T11:20:51.541471819Z",
+        "created_at": "2026-11-29T11:37:33.527640070Z",
+        "description": "## Goal\nWrite `SPEC.md` and `spec/vectors.json`: the single source of truth for what `vtranslit` does in v0.1 (U+0080–U+017F). **You make every decision below.** I review the result for gaps and contradictions. No V code in this card.\n\n## Why it matters\nM1 and M2 are \"make the vectors pass\". If a rule is vague, you'll end up deciding it in the middle of writing a table, and the tests will encode whatever the code happened to do. Deciding now, with a reason written next to each choice, also tells future users what counts as a bug and what counts as a breaking change. Shipwright's `src/spec/slug.md` is the model: short numbered rules, an options table, the API, a vectors section and a \"Why these rules?\" section.\n\n## Steps\n- [ ] Read `~/Documents/src/shipwright/src/spec/slug.md` and `vectors.json` again, as a reader of a spec this time\n- [ ] Answer every open question below in `SPEC.md`. Give each rule an ID (`R1`, `R2`…) and a one-line reason.\n- [ ] Write `spec/vectors.json`: at least one case per rule ID, plus the four Shipwright cases (`Crème Brûlée`, `Straße`, `Ærøskøbing`, `Łódź`)\n- [ ] Run the \"Done when\" checks, commit, move to Review, and list in your note any question you answered with \"out of scope\" or \"undefined\"\n\n## Open questions (you decide)\n**Scope**\n1. U+0080–U+009F are C1 control characters. Are they unknown, dropped, or passed through?\n2. U+00A0–U+00BF are symbols: NBSP, `¡ ¢ £ © « ® ° ± ² ½ ¿ µ`, the soft hyphen U+00AD… Map them (`©`→`(C)`, `½`→`1/2`, NBSP→space, soft hyphen→nothing) or treat them as unknown? `×` (U+00D7) and `÷` (U+00F7) sit in the middle of the letters.\n3. Is v0.1 Latin-1 plus Extended-A only, with everything else (Greek, `ẞ` U+1E9E, `€`) unknown?\n\n**Mapping rules**\n4. Case for multi-letter results: is `Æsir` `AEsir` or `Aesir`? Do the same for `Œ`, `Ĳ` and `Þ`. Note that `Ærøskøbing` is one of the four required cases.\n5. Hard letters: `Þ/þ` (TH/th?), `Ð/ð` and `Đ/đ`, `ŋ`, `ĸ` (kra), `ſ` (long s), `ı` (dotless i), `ŉ` (U+0149, `'n`), `Ŀ/ŀ` (L with a middle dot). Write the answer and the reason for each.\n6. Language-neutral: the plan says `ä`→`a`, not German `ae`. Write the reason down. Is there an option for German-style mapping, or is it explicitly out of scope?\n\n**Combining marks**\n7. Which range counts as \"combining\": only U+0300–U+036F?\n8. A mark at the start of the string, or after an unknown rune: drop it, or treat it as unknown?\n\n**Unknown runes and input**\n9. Is the default for `to_ascii` to drop unknown runes or replace them? What's the replacement API (an options struct, or a second function)? Must the replacement be ASCII, and what happens if it isn't (error? panic?)?\n10. `rune_to_ascii`: how do you tell \"maps to nothing\" (soft hyphen, a combining mark) from \"unknown\"? (Hint: `?string` can return `''` or none.)\n11. ASCII passes through unchanged. Does that include control characters (NUL, TAB, DEL)?\n12. **Invalid UTF-8.** V strings can hold any bytes. What does `to_ascii` do with a lone `0xC3` byte?\n\n**API and stability**\n13. Final names and signatures, and which functions return errors (`!`) or options (`?`)\n14. Before 1.0, semver lets minor versions break things. How do you apply \"changing a mapping is a major version\" while on 0.x?\n\n**Vectors**\n15. Format: `spec_version`, `cases[]` with `name`, `input`, `expected`, optional `options`, and a `rule` ID. Do you also want rune-level cases for `rune_to_ascii` (`{ \"rune\": \"ß\", \"expected\": \"ss\" }`, with `null` for unknown)?\n16. Should non-ASCII in the JSON be written as `é` escapes or as raw UTF-8? Combining marks are invisible in raw form, so they at least need escapes.\n\n## Hints\n1. **Compare before you decide.** Python's `unidecode`, Rust's `deunicode` and `any_ascii`, and ICU's `Latin-ASCII` transform all made these choices. Running a few hard letters through one of them shows what users will expect. Copy decisions you agree with, not mappings you haven't checked.\n2. Unicode code charts: https://www.unicode.org/charts/PDF/U0080.pdf and https://www.unicode.org/charts/PDF/U0100.pdf. A table in `SPEC.md` (code point, glyph, result) for the non-obvious ones is enough. M1 and M2 write the full table in code.\n3. Each answer can be \"out of scope for v0.1: undefined\" if you say so explicitly. Even that is a decision, and it needs a vector if behaviour is defined (for example \"returns none\").\n4. Expected values for the Shipwright cases come from **your** rule 4 answer: `Ærøskøbing` → `AEroskobing` or `Aeroskobing`. Shipwright only checks the lowercased slug, so either is compatible.\n5. **Near-answer for the \"every rule has a vector\" check:** if each case has a `rule` field, this compares the two sets:\n   ```sh\n   diff <(grep -oE '\\bR[0-9]+\\b' SPEC.md | sort -u) <(jq -r '.cases[].rule' spec/vectors.json | sort -u)\n   ```\n\n## Done when\nRun from the repo root on the host:\n```sh\njq -e '.spec_version and (.cases | length > 0)' spec/vectors.json\n# → true\n\njq -e 'all(.cases[]; has(\"name\") and (has(\"input\") or has(\"input_hex\")) and has(\"expected\") and has(\"rule\"))' spec/vectors.json\n# → true\n\njq -r '.cases[].name' spec/vectors.json | sort | uniq -d\n# → no output (names are unique)\n\njq -r '.cases[].input // empty' spec/vectors.json | grep -cxE 'Crème Brûlée|Straße|Ærøskøbing|Łódź'\n# → 4\n\njq -r '.cases[].expected, (.runes[].expected // empty)' spec/vectors.json | grep -nP '[^\\x00-\\x7F]'\n# → no output (every expected value is ASCII)\n\ndiff <(grep -oE '\\bR[0-9]+\\b' SPEC.md | sort -u) <(jq -r '.cases[].rule, .runes[].rule' spec/vectors.json | sort -u)\n# → no output (every rule has a vector, and every vector names a real rule)\n\ngrep -niE 'TODO|TBD|\\?\\?' SPEC.md\n# → no output (no open questions left)\n\nv test .\n# → still 1 passed (nothing in the code changed)\n```\nThen I read `SPEC.md` for gaps and contradictions. That part is the real review.\n\n## Change (2026-12-06): Claude wrote the spec\nAt Taha's request, Claude made the decisions and wrote `SPEC.md` and `spec/vectors.json`, so Taha can focus on the implementation. The roles flip for this card: **Taha reads the spec and accepts it or overrules rules** (say which rule ID and what you want instead), then commits it. The \"Done when\" checks above were adjusted for the final format (`input_hex` cases, and the rule check now reads `cases` and `runes`). They all pass on the uncommitted files.\n\nTo accept: read `SPEC.md` (about 10 minutes), skim the `cases` in `spec/vectors.json`, commit both with the board, and tell Claude. Claude then moves the card to Done and writes the M1 cards.\n\n## Review (Claude, 2026-12-06): Done\nTaha accepted the spec as written and committed it in `021172d`. Every Done-when check passes on the commit.",
         "due_date": null,
-        "id": "059aaf37-a7f4-47c2-ac2b-45cb0829a180",
+        "id": "e21b5f8e-282c-4158-b053-3ee25ea8e622",
         "labels": [],
-        "points": null,
-        "position": 4,
+        "points": 5,
+        "position": 5,
         "prefix": "VT",
-        "priority": "Medium",
-        "sprint_id": "da1f5a3c-c349-4392-be2b-5b5eef76068e",
+        "priority": "High",
+        "sprint_id": "67a49671-3338-4c2d-a605-c19618f5ba05",
         "sprint_logs": [
           {
             "ended_at": null,
-            "sprint_id": "da1f5a3c-c349-4392-be2b-5b5eef76068e",
-            "sprint_name": "M1 API and Latin-1",
-            "sprint_number": 3,
-            "started_at": "2026-11-29T11:37:33.536712033Z",
+            "sprint_id": "67a49671-3338-4c2d-a605-c19618f5ba05",
+            "sprint_name": "M0.5 Specification",
+            "sprint_number": 2,
+            "started_at": "2026-11-29T11:37:33.527646833Z",
             "status": "Planning"
           }
         ],
-        "status": "Todo",
-        "title": "M1: to_ascii / rune_to_ascii API and the U+00C0–U+00FF table, with table tests",
-        "updated_at": "2026-11-29T11:37:33.536705509Z"
+        "status": "Done",
+        "title": "SPEC.md and spec/vectors.json: decide scope, mappings, combining marks, unknown runes, API and stability",
+        "updated_at": "2026-12-06T11:20:51.562051384Z"
       },
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
@@ -245,8 +245,37 @@
           }
         ],
         "status": "Todo",
-        "title": "M2: Latin Extended-A (U+0100–U+017F), Shipwright slug vectors and an always-ASCII property test",
-        "updated_at": "2026-11-29T11:37:33.558300948Z"
+        "title": "M2: Latin Extended-A (U+0100–U+017F): remove the M1 skips so all 505 runes and 38 cases run, plus Shipwright slug vectors",
+        "updated_at": "2026-12-06T11:20:59.200548447Z"
+      },
+      {
+        "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
+        "card_number": 12,
+        "column_id": "d6f640e6-f050-45bb-9420-4712d986dbdb",
+        "completed_at": null,
+        "created_at": "2026-12-06T11:20:51.583786409Z",
+        "description": "## Goal\nImplement `to_ascii(s string) string` and `to_ascii_replace(s string, replacement string) !string` (SPEC.md R1, R3, R11–R14), with your own UTF-8 decoder. Test them against the `cases` and `invalid_replacements` vectors.\n\n## Why it matters\nThis is the API people will call. The tricky part is R13: V strings can hold any bytes, and R1 promises ASCII output anyway. A decoder written to Unicode's Table 3-7 makes the behaviour on bad input exact and tested, instead of whatever `runes()` happens to do.\n\n## Steps\n- [ ] Add a cases test: for each case, the input is `input`, or the bytes of `input_hex`. With `options.replacement`, call `to_ascii_replace`; otherwise `to_ascii`. Compare with `expected`.\n- [ ] Skip cases whose input contains a rune in U+0100–U+017F (M2), and **assert 33 cases were checked**\n- [ ] Test that every `invalid_replacements` entry makes `to_ascii_replace` return an error\n- [ ] Add a property test for R1: for a few hundred random byte strings, every byte of `to_ascii` and `to_ascii_replace(s, '?')` is below 0x80\n- [ ] Implement both functions on top of `rune_to_ascii`, with doc comments. `to_ascii` must not duplicate the logic: one private function can do both.\n- [ ] Commit, move to Review, and put your `v version` hash in your note\n\n## Hints\n1. **Bytes from hex:** `hex.decode(c.input_hex)!` from `encoding.hex` gives `[]u8`. `.bytestr()` makes it a string, invalid bytes included.\n2. **One loop, one index.** Walk `s` with `i`: an ASCII byte is the fast path. Otherwise find the sequence length from the lead byte, check the continuation bytes, and on any failure emit **one** unknown and advance `i` by **1** (R13). The next byte is then tried as a new start, so a valid sequence after garbage still decodes.\n3. **Near-answer: Table 3-7, the well-formed sequences.**\n   ```text\n   00..7F\n   C2..DF  80..BF\n   E0      A0..BF  80..BF\n   E1..EC  80..BF  80..BF\n   ED      80..9F  80..BF        (excludes surrogates)\n   EE..EF  80..BF  80..BF\n   F0      90..BF  80..BF  80..BF (excludes overlongs)\n   F1..F3  80..BF  80..BF  80..BF\n   F4      80..8F  80..BF  80..BF (stops at U+10FFFF)\n   ```\n   `C0`, `C1` and `F5..FF` never start a sequence, and a lone `80..BF` is invalid.\n4. **Building the result:** `mut sb := strings.new_builder(s.len)`, then `sb.write_string(...)` and `sb.str()`.\n5. **Unknown vs nothing.** `rune_to_ascii` already returns `''` for nothing and none for unknown, so `or { replacement }` does R11 and R12 in one place.\n6. **Random bytes for the property test:** `rand.bytes(n)!` from the `rand` module. Also add a few fixed nasty inputs (`\"\\xff\"`, `\"\\xed\\xa0\\x80\"`), so a failure is reproducible.\n\n## Done when\nRun from the repo root on the host:\n```sh\nv test .\n# → Summary ... all passed (runes, cases, invalid replacements, property)\n\nv fmt -verify . && v vet .\n# → no output, exit 0\n\n\ngrep -nE 'pub fn to_ascii(_replace)?\\(' vtranslit.v\n# → two lines, each with a // comment right above it\n```\nIn review I also call both functions from a scratch project that imports the module, to see what a user sees.",
+        "due_date": null,
+        "id": "dfa3cf48-b5d0-4bf7-bdc0-dac807480f37",
+        "labels": [],
+        "points": 5,
+        "position": 5,
+        "prefix": "VT",
+        "priority": "High",
+        "sprint_id": "da1f5a3c-c349-4392-be2b-5b5eef76068e",
+        "sprint_logs": [
+          {
+            "ended_at": null,
+            "sprint_id": "da1f5a3c-c349-4392-be2b-5b5eef76068e",
+            "sprint_name": "M1 API and Latin-1",
+            "sprint_number": 3,
+            "started_at": "2026-12-06T11:20:51.583790347Z",
+            "status": "Active"
+          }
+        ],
+        "status": "Todo",
+        "title": "to_ascii and to_ascii_replace with a UTF-8 decoder, tested against the cases vectors",
+        "updated_at": "2026-12-06T11:20:59.182179609Z"
       },
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
@@ -436,7 +465,7 @@
         "sprint_counter": 8
       },
       {
-        "card_counter": 11,
+        "card_counter": 12,
         "name": "vt",
         "sprint_counter": 0
       }
@@ -465,21 +494,21 @@
         "prefix": "sprint",
         "sprint_number": 2,
         "start_date": "2026-12-06T10:58:33.484194976Z",
-        "status": "Active",
-        "updated_at": "2026-12-06T10:58:33.484195350Z"
+        "status": "Completed",
+        "updated_at": "2026-12-06T11:20:51.565669830Z"
       },
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
         "card_prefix": null,
         "created_at": "2026-11-29T11:36:20.979829871Z",
-        "end_date": null,
+        "end_date": "2026-12-20T11:20:51.569852784Z",
         "id": "da1f5a3c-c349-4392-be2b-5b5eef76068e",
         "name_index": 2,
         "prefix": "sprint",
         "sprint_number": 3,
-        "start_date": null,
-        "status": "Planning",
-        "updated_at": "2026-11-29T11:36:20.979829871Z"
+        "start_date": "2026-12-06T11:20:51.569852784Z",
+        "status": "Active",
+        "updated_at": "2026-12-06T11:20:51.569853070Z"
       },
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
