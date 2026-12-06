@@ -38,26 +38,16 @@ Facts that shape the plan (from kanban.rs docs, and checked on this machine):
 
 ## Where things run
 
-| On the host | In the dev container (Podman) |
-|-------------|-------------------------------|
-| Claude Code, `kanban-mcp`, the `kanban` TUI, `gh` and `git push` (SSH, already logged in) | V (latest master), gcc, git, all coding, tests, `v fmt`/`v vet` |
+Everything runs on the host: V (`/usr/local/bin/v`), gcc, git, all coding and
+tests, `v fmt`/`v vet`, Claude Code, `kanban-mcp`, the `kanban` TUI, and `gh`
+and `git push` (SSH, already logged in).
 
-- The repo is bind-mounted, so the container and the host see the same files,
-  including `.kanban/board.json`. No MCP inside the container.
-- No `gh` in the container: GitHub work isn't part of the build toolchain, and a
-  token stored in the container would be lost on every rebuild.
-- `.devcontainer/devcontainer.json`: the `mcr.microsoft.com/devcontainers/base:trixie`
-  image and a `postCreateCommand` script (`post_create.sh`) that builds V from
-  **master** (`git clone --depth 1 https://github.com/vlang/v`, `make`, symlink).
-  V isn't pinned: each rebuild takes the latest master, and each review records
-  the `v version` it ran on. (Pinning an old tag was tried and dropped: `make`
-  always bootstraps from the latest `vlang/vc`, which can't build older tags.)
-- You work with `devcontainer up --workspace-folder . --docker-path podman`
-  and `devcontainer exec --workspace-folder . --docker-path podman bash`.
-- In review, I run the "done when" commands **inside the container** with
-  `devcontainer exec … v test .`, so I check exactly your environment.
-- Writing the dev container is itself an M0 card (you write it, like Shipwright
-  stage 1). Until it exists, only step 0 runs on the host.
+- V isn't pinned. You update it with `v up` when you choose, and each review
+  records the `v version` it ran on.
+- In review, I run the "done when" commands from the repo root
+  (`v test .`, `v fmt -verify .`, `v vet .`) on the same machine you use.
+- (A Podman dev container was built in M0 and then dropped in favour of
+  working on the host; its card, VT-2, is archived.)
 
 ## Board design (I create it through MCP)
 
@@ -84,10 +74,8 @@ Facts that shape the plan (from kanban.rs docs, and checked on this machine):
 
 ## Milestones (sprints) and their cards
 
-- **M0 Setup**: install tools, repo, board, then the **dev container** with V
-  from master (done when: `devcontainer exec … v version` prints a V version).
-  Then, inside it: `v init`, `v.mod`, MIT/BSD license, `.editorconfig`, and a
-  first commit pushed to GitHub.
+- **M0 Setup**: install tools, repo, board. Then, on the host: `v init`,
+  `v.mod`, MIT/BSD license, `.editorconfig`, and a first commit pushed to GitHub.
 - **M0.5 Specification** (before any code): `SPEC.md` plus `spec/vectors.json`,
   in the style of Shipwright's `src/spec/slug.md`. I write a draft card with the
   open questions, **you make the decisions**, and I review the result for gaps
@@ -137,7 +125,7 @@ milestones begin as one-line Backlog cards.
 
 ## Verification
 
-- After M0: `devcontainer up` succeeds with Podman, and `v version` works inside it.
+- After M0: `v test .` passes on the host, and the repo is on GitHub.
 - After step 0: `tool_list_boards` works in the new session, and the board shows
   in `kanban .kanban/board.json` (TUI) with the columns and the M0 cards.
 - Per card: the "done when" commands pass on your commit, and I run them myself

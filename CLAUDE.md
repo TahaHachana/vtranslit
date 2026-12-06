@@ -27,10 +27,10 @@ before doing anything on the board.
 
 ## Environment
 
-- The code runs in the dev container (Podman). V is built from master (not
-  pinned); note the `v version` hash in each review.
-  Claude Code, `kanban-mcp` and the `kanban` TUI run on the host.
-- Run review checks inside the container:
-  `devcontainer exec --workspace-folder . --docker-path podman v test .`
-  (before the dev container exists, only host setup tasks apply).
+- Everything runs on the host: V (`/usr/local/bin/v`), coding, tests, Claude
+  Code, `kanban-mcp` and the `kanban` TUI. There is no dev container.
+- V isn't pinned (Taha updates it with `v up`); note the `v version` hash in
+  each review.
+- Run review checks from the repo root: `v test .`, `v fmt -verify .`,
+  `v vet .`.
 - Taha uses Vim/Helix, not VS Code: keep instructions terminal-first.
