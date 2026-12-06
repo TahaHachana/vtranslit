@@ -1,8 +1,8 @@
 {
   "version": 18,
   "metadata": {
-    "instance_id": "e2a564bb-b6e4-426f-b25c-675677407de3",
-    "saved_at": "2026-12-06T10:46:27.124470387Z",
+    "instance_id": "6c4b6302-5e6b-4018-b8c9-e0f6aa23e0c5",
+    "saved_at": "2026-12-06T10:56:42.144475512Z",
     "writer_version": "0.13.1",
     "writer_commit": "unknown"
   },
@@ -47,15 +47,15 @@
     "cards": [
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
-        "card_number": 3,
+        "card_number": 4,
         "column_id": "32633426-1188-42bf-b511-9a628fc7542b",
         "completed_at": null,
-        "created_at": "2026-11-29T11:37:04.369466680Z",
-        "description": "## Goal\nOn the host, turn the repo into a V **library** project: a filled-in `v.mod`, a `LICENSE` file, an `.editorconfig` and `.gitignore` that suit this repo, and a sample test that passes.\n\n## Why it matters\n`v.mod` is what VPM reads at release (M4), and its `name` decides how users import the module. That name is hard to change once people depend on it, so we decide it now, on purpose. The license has to exist before the code is public (VT-4).\n\n## Steps\n- [x] Make sure the `.devcontainer/` removal is committed first, so this card's commit holds only the skeleton\n- [x] Run `v init --lib` in the repo root. Leave out `--agents-md`: `CLAUDE.md` already covers that.\n- [x] **Decide the module name.** `v init` suggests `vtranslit` (the folder name). PLAN.md writes `translit.to_ascii(...)`. Pick one, and write one line in Review saying why.\n- [x] Fill in `v.mod`: `name`, a one-line `description`, `version: '0.0.0'`, and a `license` matching the file below. Add a `repo_url` if you know the GitHub URL already.\n- [x] Add `LICENSE` (MIT or BSD-2/3-Clause: your choice) with the year 2026 and your name\n- [x] Look over the generated `.editorconfig` and `.gitignore`, and change what doesn't fit this repo\n- [x] Keep the template's sample function and test for now (M1 replaces them)\n- [x] Commit, move to Review, and put your `v version` hash in your Review note\n\n## Hints\n1. `v init` only generates a template if there are no `.v` files yet. Look at what it created (`git status`) before you commit. (I checked what it generates with V 0.5.2: `v.mod`, `.editorconfig`, `.gitignore`, `.gitattributes`, `<name>.v` and `tests/square_test.v`.)\n2. **The name works at three levels:** the `module` line at the top of the `.v` files, the `name` in `v.mod`, and the folder VPM installs into. If they differ, imports break in ways that are hard to read. If you like the short `translit` at call sites, users can always write `import vtranslit as translit`.\n3. `.editorconfig`: the generated file sets tabs for `*.v`. The repo also holds JSON (`.kanban/board.json`, later `spec/vectors.json`), Markdown and shell scripts. Is the default `[*]` right for each of them? `kanban-mcp` writes the board with 2-space indents.\n4. `.gitignore`: the template ignores a binary named after the module, and also `*.js` and `*.db`. Are those right for a library? Make sure `.kanban/` is **not** ignored.\n5. The MIT text is at https://choosealicense.com/licenses/mit/, so you don't have to type it from memory. GitHub will detect it in VT-4 if the file is unmodified apart from year and name.\n\n## Done when\nRun from the repo root on the host:\n```sh\nv version\n# → V 0.5.x <hash>   (put the hash in your Review note)\n\nv test .\n# → Summary ... 1 passed, 1 total\n\nv fmt -verify .\n# → no output, exit 0\n\nv vet .\n# → no output, exit 0\n\ngrep -E \"name|license\" v.mod && head -1 LICENSE\n# → your chosen name, the license id, and e.g. \"MIT License\"\n\ngit ls-files .devcontainer\n# → no output (the container is gone)\n\ngit status --short\n# → only \" M .kanban/board.json\" (from moving the card); everything else committed\n```\n\n## Review note (Taha, 2026-12-06)\n- v version: V 0.5.3 f543c35\n- Module name: vtranslit, to match the project name\n- Fixed LICENSE and v.mod\n\n## Review (Claude, 2026-12-06): back to In progress\nReviewed commits `3ac515b` (container removal, on its own as asked) and `4d4ea60` (skeleton), on **`V 0.5.3 f543c35`**, the same hash as your note.\n\nDone-when checks: `v test .` 1 passed, 1 total · `v fmt -verify .` exit 0 · `v vet .` exit 0 · `v.mod` name `vtranslit`, license `MIT` · `LICENSE` starts `MIT License` · `git ls-files .devcontainer` empty · `git status` only shows the board. All pass.\n\n**Two fixes before Done:**\n1. `LICENSE` line 3 is `Copyright (c) [2027] [Taha Hachana]`. Remove the square brackets (they belong to the template's placeholders) and change the year to **2026**. Check: `diff <(gh api /licenses/mit --jq .body | sed 's/\\[year\\]/2026/; s/\\[fullname\\]/Taha Hachana/') LICENSE` prints at most an extra blank line at the end.\n2. `v.mod` has `version: '0.1.0'`. The step asks for `'0.0.0'`: 0.1.0 is the first release, tagged in M4, and nothing has been released yet.\n\n**Optional, not blocking:**\n- `.editorconfig` and `.gitignore` are the unchanged template. That's acceptable (`[*]` sets no indentation, and the extra ignores do no harm), but take a minute on hints 3 and 4. A `[*.{json,md,sh}]` section with 2-space indents would match what `kanban-mcp` writes. `main`, `*.js` and `*.db` don't apply to this library.\n- Module name `vtranslit`: good, it matches the repo and the VPM name, so all three levels in hint 2 agree.\n\nCommit the fixes, move the card back to Review, and add a line to your note.\n",
+        "created_at": "2026-11-29T11:37:21.243642982Z",
+        "description": "## Goal\nCreate the GitHub repository with `gh` **on the host**, push `main`, and set `origin` to track it.\n\n## Why it matters\nM3's CI and M4's VPM release both need a public repo, and from here on reviews can point at commits on GitHub. It's also the last M0 card: when it's done, the milestone closes and M0.5 (the spec) begins.\n\n## Steps\n- [x] Check there are no secrets before anything goes public: `git log --stat` and a look at `.mcp.json` and `.kanban/board.json`\n- [x] Run `gh auth status` on the host. It should show you logged in, with git operations over SSH.\n- [x] Create the repo and push in one step\n- [x] Set a description and a few topics\n- [x] If `v.mod` has no `repo_url` yet, add it now, commit, and push\n- [x] Move to Review\n\n## Hints\n1. `gh repo create --help`: look at `--source`, `--remote` and `--push`. One command creates the repo, adds `origin` and pushes.\n2. **Public or private:** VPM (M4) needs a public repo. You can start private and flip it later, but CI minutes and the license badge behave differently. Decide now.\n3. Topics: `gh repo edit --add-topic vlang --add-topic transliteration ...`\n4. `gh` uses SSH for git, so `origin` will be an `git@github.com:...` URL. That's expected, and later `git push` works from the host with no token.\n\n## Done when\nRun on the host:\n```sh\ngit status -sb | head -1\n# → ## main...origin/main   (no [ahead N])\n\ntest \"$(git rev-parse main)\" = \"$(git ls-remote origin refs/heads/main | cut -f1)\" && echo in-sync\n# → in-sync\n\ngh repo view --json name,visibility,licenseInfo,repositoryTopics\n# → your repo name, the visibility you chose, licenseInfo.key = \"mit\" (or the BSD key), and your topics\n```\n",
         "due_date": null,
-        "id": "7f8f57be-cd3d-4e74-b0cb-0a9417ea42fb",
+        "id": "7de4ceea-79d4-4c93-9b14-23a12198c521",
         "labels": [],
-        "points": 2,
+        "points": 1,
         "position": 0,
         "prefix": "VT",
         "priority": "Medium",
@@ -66,13 +66,13 @@
             "sprint_id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
             "sprint_name": "M0 Setup",
             "sprint_number": 1,
-            "started_at": "2026-11-29T11:37:04.369472948Z",
+            "started_at": "2026-11-29T11:37:21.243647486Z",
             "status": "Active"
           }
         ],
         "status": "InProgress",
-        "title": "Library skeleton: v init --lib, v.mod, LICENSE, .editorconfig",
-        "updated_at": "2026-12-06T10:46:27.123997219Z"
+        "title": "Publish the repo on GitHub",
+        "updated_at": "2026-12-06T10:56:42.144080297Z"
       },
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
@@ -134,15 +134,15 @@
       },
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
-        "card_number": 4,
-        "column_id": "d6f640e6-f050-45bb-9420-4712d986dbdb",
-        "completed_at": null,
-        "created_at": "2026-11-29T11:37:21.243642982Z",
-        "description": "## Goal\nCreate the GitHub repository with `gh` **on the host**, push `main`, and set `origin` to track it.\n\n## Why it matters\nM3's CI and M4's VPM release both need a public repo, and from here on reviews can point at commits on GitHub. It's also the last M0 card: when it's done, the milestone closes and M0.5 (the spec) begins.\n\n## Steps\n- [ ] Check there are no secrets before anything goes public: `git log --stat` and a look at `.mcp.json` and `.kanban/board.json`\n- [ ] Run `gh auth status` on the host. It should show you logged in, with git operations over SSH.\n- [ ] Create the repo and push in one step\n- [ ] Set a description and a few topics\n- [ ] If `v.mod` has no `repo_url` yet, add it now, commit, and push\n- [ ] Move to Review\n\n## Hints\n1. `gh repo create --help`: look at `--source`, `--remote` and `--push`. One command creates the repo, adds `origin` and pushes.\n2. **Public or private:** VPM (M4) needs a public repo. You can start private and flip it later, but CI minutes and the license badge behave differently. Decide now.\n3. Topics: `gh repo edit --add-topic vlang --add-topic transliteration ...`\n4. `gh` uses SSH for git, so `origin` will be an `git@github.com:...` URL. That's expected, and later `git push` works from the host with no token.\n\n## Done when\nRun on the host:\n```sh\ngit status -sb | head -1\n# → ## main...origin/main   (no [ahead N])\n\ntest \"$(git rev-parse main)\" = \"$(git ls-remote origin refs/heads/main | cut -f1)\" && echo in-sync\n# → in-sync\n\ngh repo view --json name,visibility,licenseInfo,repositoryTopics\n# → your repo name, the visibility you chose, licenseInfo.key = \"mit\" (or the BSD key), and your topics\n```",
+        "card_number": 3,
+        "column_id": "071d3089-e65d-414b-9983-1441d157a9b5",
+        "completed_at": "2026-12-06T10:48:27.326215715Z",
+        "created_at": "2026-11-29T11:37:04.369466680Z",
+        "description": "## Goal\nOn the host, turn the repo into a V **library** project: a filled-in `v.mod`, a `LICENSE` file, an `.editorconfig` and `.gitignore` that suit this repo, and a sample test that passes.\n\n## Why it matters\n`v.mod` is what VPM reads at release (M4), and its `name` decides how users import the module. That name is hard to change once people depend on it, so we decide it now, on purpose. The license has to exist before the code is public (VT-4).\n\n## Steps\n- [x] Make sure the `.devcontainer/` removal is committed first, so this card's commit holds only the skeleton\n- [x] Run `v init --lib` in the repo root. Leave out `--agents-md`: `CLAUDE.md` already covers that.\n- [x] **Decide the module name.** `v init` suggests `vtranslit` (the folder name). PLAN.md writes `translit.to_ascii(...)`. Pick one, and write one line in Review saying why.\n- [x] Fill in `v.mod`: `name`, a one-line `description`, `version: '0.0.0'`, and a `license` matching the file below. Add a `repo_url` if you know the GitHub URL already.\n- [x] Add `LICENSE` (MIT or BSD-2/3-Clause: your choice) with the year 2026 and your name\n- [x] Look over the generated `.editorconfig` and `.gitignore`, and change what doesn't fit this repo\n- [x] Keep the template's sample function and test for now (M1 replaces them)\n- [x] Commit, move to Review, and put your `v version` hash in your Review note\n\n## Hints\n1. `v init` only generates a template if there are no `.v` files yet. Look at what it created (`git status`) before you commit. (I checked what it generates with V 0.5.2: `v.mod`, `.editorconfig`, `.gitignore`, `.gitattributes`, `<name>.v` and `tests/square_test.v`.)\n2. **The name works at three levels:** the `module` line at the top of the `.v` files, the `name` in `v.mod`, and the folder VPM installs into. If they differ, imports break in ways that are hard to read. If you like the short `translit` at call sites, users can always write `import vtranslit as translit`.\n3. `.editorconfig`: the generated file sets tabs for `*.v`. The repo also holds JSON (`.kanban/board.json`, later `spec/vectors.json`), Markdown and shell scripts. Is the default `[*]` right for each of them? `kanban-mcp` writes the board with 2-space indents.\n4. `.gitignore`: the template ignores a binary named after the module, and also `*.js` and `*.db`. Are those right for a library? Make sure `.kanban/` is **not** ignored.\n5. The MIT text is at https://choosealicense.com/licenses/mit/, so you don't have to type it from memory. GitHub will detect it in VT-4 if the file is unmodified apart from year and name.\n\n## Done when\nRun from the repo root on the host:\n```sh\nv version\n# → V 0.5.x <hash>   (put the hash in your Review note)\n\nv test .\n# → Summary ... 1 passed, 1 total\n\nv fmt -verify .\n# → no output, exit 0\n\nv vet .\n# → no output, exit 0\n\ngrep -E \"name|license\" v.mod && head -1 LICENSE\n# → your chosen name, the license id, and e.g. \"MIT License\"\n\ngit ls-files .devcontainer\n# → no output (the container is gone)\n\ngit status --short\n# → only \" M .kanban/board.json\" (from moving the card); everything else committed\n```\n\n## Review note (Taha, 2026-12-06)\n- v version: V 0.5.3 f543c35\n- Module name: vtranslit, to match the project name\n- Fixed LICENSE and v.mod\n\n## Review (Claude, 2026-12-06): back to In progress\nReviewed commits `3ac515b` (container removal, on its own as asked) and `4d4ea60` (skeleton), on **`V 0.5.3 f543c35`**, the same hash as your note.\n\nDone-when checks: `v test .` 1 passed, 1 total · `v fmt -verify .` exit 0 · `v vet .` exit 0 · `v.mod` name `vtranslit`, license `MIT` · `LICENSE` starts `MIT License` · `git ls-files .devcontainer` empty · `git status` only shows the board. All pass.\n\n**Two fixes before Done:**\n1. `LICENSE` line 3 is `Copyright (c) [2027] [Taha Hachana]`. Remove the square brackets (they belong to the template's placeholders) and change the year to **2026**. Check: `diff <(gh api /licenses/mit --jq .body | sed 's/\\[year\\]/2026/; s/\\[fullname\\]/Taha Hachana/') LICENSE` prints at most an extra blank line at the end.\n2. `v.mod` has `version: '0.1.0'`. The step asks for `'0.0.0'`: 0.1.0 is the first release, tagged in M4, and nothing has been released yet.\n\n**Optional, not blocking:**\n- `.editorconfig` and `.gitignore` are the unchanged template. That's acceptable (`[*]` sets no indentation, and the extra ignores do no harm), but take a minute on hints 3 and 4. A `[*.{json,md,sh}]` section with 2-space indents would match what `kanban-mcp` writes. `main`, `*.js` and `*.db` don't apply to this library.\n- Module name `vtranslit`: good, it matches the repo and the VPM name, so all three levels in hint 2 agree.\n\nCommit the fixes, move the card back to Review, and add a line to your note.\n## Review (Claude, 2026-12-06): Done\nReviewed `b532476` (\"Fix LICENSE and v.mod\") on `V 0.5.3 f543c35`. `v test .` 1 passed, 1 total · `v fmt -verify .` and `v vet .` exit 0 · `v.mod` is `vtranslit`, `0.0.0`, `MIT` · `LICENSE` matches GitHub's MIT text exactly (GitHub will detect it in VT-4) · `.kanban/` not ignored · working tree clean.\n\nFeedback: both fixes are right, and dropping `main`, `*.js` and `*.db` from `.gitignore` was a good call. The `.editorconfig` indent section is still open: add it whenever you like, in its own small commit. Next time, add a line to your Review note when you send a card back, even just \"fixed 1 and 2\".",
         "due_date": null,
-        "id": "7de4ceea-79d4-4c93-9b14-23a12198c521",
+        "id": "7f8f57be-cd3d-4e74-b0cb-0a9417ea42fb",
         "labels": [],
-        "points": 1,
+        "points": 2,
         "position": 2,
         "prefix": "VT",
         "priority": "Medium",
@@ -153,13 +153,13 @@
             "sprint_id": "0264bc24-e82a-4fd6-ab4b-470a302e997b",
             "sprint_name": "M0 Setup",
             "sprint_number": 1,
-            "started_at": "2026-11-29T11:37:21.243647486Z",
+            "started_at": "2026-11-29T11:37:04.369472948Z",
             "status": "Active"
           }
         ],
-        "status": "Todo",
-        "title": "Publish the repo on GitHub",
-        "updated_at": "2026-11-29T14:50:56.880836762Z"
+        "status": "Done",
+        "title": "Library skeleton: v init --lib, v.mod, LICENSE, .editorconfig",
+        "updated_at": "2026-12-06T10:48:27.333415429Z"
       },
       {
         "board_id": "869f8f07-7b2c-4b7c-bfb4-232ed267e938",
